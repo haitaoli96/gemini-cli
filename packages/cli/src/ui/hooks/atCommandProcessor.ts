@@ -434,8 +434,13 @@ export async function handleAtCommand({
 
   for (const resource of resourceAttachments) {
     const uri = resource.uri!;
-    const client = mcpClientManager!.getClient(resource.serverName)!;
+    const client = mcpClientManager?.getClient(resource.serverName);
     try {
+      if (!client) {
+        throw new Error(
+          `MCP client for server '${resource.serverName}' is not available or not connected.`,
+        );
+      }
       const response = await client.readResource(uri);
       const parts = convertResourceContentsToParts(response);
       processedQueryParts.push({ text: `\nContent from @${uri}:\n` });
