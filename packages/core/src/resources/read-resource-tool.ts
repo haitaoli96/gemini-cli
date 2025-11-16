@@ -55,9 +55,19 @@ class ReadResourceToolInvocation extends BaseToolInvocation<
       return 'The resource did not return any content blocks.';
     }
 
+    const isResourceContentHolder = (
+      value: unknown,
+    ): value is { resource: ResourceContentBlock } =>
+      typeof value === 'object' &&
+      value !== null &&
+      'resource' in value &&
+      typeof (value as { resource?: unknown }).resource === 'object' &&
+      (value as { resource?: unknown }).resource !== null;
+
     contents.forEach((content, index) => {
-      const candidate =
-        (content['resource'] as ResourceContentBlock | undefined) ?? content;
+      const candidate = isResourceContentHolder(content)
+        ? content.resource
+        : content;
       const mimeType = candidate.mimeType ?? 'application/octet-stream';
       const header = `--- Part ${index + 1} (${mimeType}) ---`;
       if (candidate.text) {
