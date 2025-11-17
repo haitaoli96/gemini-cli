@@ -306,6 +306,7 @@ export interface ConfigParameters {
     [K in HookEventName]?: HookDefinition[];
   };
   previewFeatures?: boolean;
+  onModelChange?: (model: string, persist: boolean) => Promise<void>;
 }
 
 export class Config {
@@ -420,6 +421,9 @@ export class Config {
     | undefined;
   private experiments: Experiments | undefined;
   private experimentsPromise: Promise<void> | undefined;
+  private readonly onModelChange:
+    | ((model: string, persist: boolean) => Promise<void>)
+    | undefined;
 
   private previewModelFallbackMode = false;
   private previewModelBypassMode = false;
@@ -561,6 +565,7 @@ export class Config {
     this.disableYoloMode = params.disableYoloMode ?? false;
     this.hooks = params.hooks;
     this.experiments = params.experiments;
+    this.onModelChange = params.onModelChange;
 
     if (params.contextFileName) {
       setGeminiMdFilename(params.contextFileName);
@@ -757,10 +762,13 @@ export class Config {
     return this.model;
   }
 
-  setModel(newModel: string): void {
+  setModel(newModel: string, persist: boolean = false): void {
     if (this.model !== newModel || this.inFallbackMode) {
       this.model = newModel;
       coreEvents.emitModelChanged(newModel);
+      if (this.onModelChange) {
+        void this.onModelChange(newModel, persist);
+      }
     }
     this.setFallbackMode(false);
   }
