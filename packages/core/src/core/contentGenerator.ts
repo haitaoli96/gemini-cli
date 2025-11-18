@@ -21,6 +21,7 @@ import type { UserTierId } from '../code_assist/types.js';
 import { LoggingContentGenerator } from './loggingContentGenerator.js';
 import { InstallationManager } from '../utils/installationManager.js';
 import { FakeContentGenerator } from './fakeContentGenerator.js';
+import { parseCustomHeaders } from '../utils/customHeaderUtils.js';
 import { RecordingContentGenerator } from './recordingContentGenerator.js';
 
 /**
@@ -115,8 +116,18 @@ export async function createContentGenerator(
       return FakeContentGenerator.fromFile(gcConfig.fakeResponses);
     }
     const version = process.env['CLI_VERSION'] || process.version;
+    const customHeadersEnv =
+      process.env['GEMINI_CLI_CUSTOM_HEADERS'] || undefined;
     const userAgent = `GeminiCLI/${version} (${process.platform}; ${process.arch})`;
+    const customHeadersMap = {
+      ...parseCustomHeaders(customHeadersEnv),
+      // If custom headers env var and api key are both defined, pass the api key as a Authorization Header
+      ...(customHeadersEnv &&
+        config.apiKey && { Authorization: `Bearer ${config.apiKey}` }),
+    };
+
     const baseHeaders: Record<string, string> = {
+      ...customHeadersMap,
       'User-Agent': userAgent,
     };
     if (
