@@ -430,9 +430,8 @@ export async function handleAtCommand({
   }
 
   const processedQueryParts: PartListUnion = [{ text: initialQueryText }];
-  const resourceReadDisplays: IndividualToolCallDisplay[] = [];
 
-  for (const resource of resourceAttachments) {
+  const resourcePromises = resourceAttachments.map(async (resource) => {
     const uri = resource.uri!;
     const client = mcpClientManager?.getClient(resource.serverName);
     try {
@@ -443,34 +442,59 @@ export async function handleAtCommand({
       }
       const response = await client.readResource(uri);
       const parts = convertResourceContentsToParts(response);
-      processedQueryParts.push({ text: `\nContent from @${uri}:\n` });
-      processedQueryParts.push(...parts);
-      resourceReadDisplays.push({
-        callId: `mcp-resource-${resource.serverName}-${uri}`,
-        name: `resources/read (${resource.serverName})`,
-        description: `resources/read ${uri}`,
-        status: ToolCallStatus.Success,
-        resultDisplay: `Successfully read resource ${uri}`,
-        confirmationDetails: undefined,
-      });
+      return {
+        success: true,
+        parts,
+        uri,
+        display: {
+          callId: `mcp-resource-${resource.serverName}-${uri}`,
+          name: `resources/read (${resource.serverName})`,
+          description: `resources/read ${uri}`,
+          status: ToolCallStatus.Success,
+          resultDisplay: `Successfully read resource ${uri}`,
+          confirmationDetails: undefined,
+        } as IndividualToolCallDisplay,
+      };
     } catch (error) {
-      resourceReadDisplays.push({
-        callId: `mcp-resource-${resource.serverName}-${uri}`,
-        name: `resources/read (${resource.serverName})`,
-        description: `resources/read ${uri}`,
-        status: ToolCallStatus.Error,
-        resultDisplay: `Error reading resource ${uri}: ${getErrorMessage(error)}`,
-        confirmationDetails: undefined,
-      });
-      addItem(
-        { type: 'tool_group', tools: resourceReadDisplays } as Omit<
-          HistoryItem,
-          'id'
-        >,
-        userMessageTimestamp,
-      );
-      return { processedQuery: null, shouldProceed: false };
+      return {
+        success: false,
+        parts: [],
+        uri,
+        display: {
+          callId: `mcp-resource-${resource.serverName}-${uri}`,
+          name: `resources/read (${resource.serverName})`,
+          description: `resources/read ${uri}`,
+          status: ToolCallStatus.Error,
+          resultDisplay: `Error reading resource ${uri}: ${getErrorMessage(error)}`,
+          confirmationDetails: undefined,
+        } as IndividualToolCallDisplay,
+      };
     }
+  });
+
+  const resourceResults = await Promise.all(resourcePromises);
+  const resourceReadDisplays: IndividualToolCallDisplay[] = [];
+  let resourceErrorOccurred = false;
+
+  for (const result of resourceResults) {
+    resourceReadDisplays.push(result.display);
+    if (result.success) {
+      processedQueryParts.push({ text: `\nContent from @${result.uri}:\n` });
+      processedQueryParts.push(...result.parts);
+    } else {
+      resourceErrorOccurred = true;
+    }
+  }
+
+  if (resourceErrorOccurred) {
+    addItem(
+      { type: 'tool_group', tools: resourceReadDisplays } as Omit<
+        HistoryItem,
+        'id'
+      >,
+      userMessageTimestamp,
+    );
+    return { processedQuery: null, shouldProceed: false };
   }
 
   if (pathSpecsToRead.length === 0) {
