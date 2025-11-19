@@ -13,7 +13,6 @@ import { MarkdownDisplay } from '../../utils/MarkdownDisplay.js';
 import { AnsiOutputText } from '../AnsiOutput.js';
 import { GeminiRespondingSpinner } from '../GeminiRespondingSpinner.js';
 import { MaxSizedBox } from '../shared/MaxSizedBox.js';
-import { ShellInputPrompt } from '../ShellInputPrompt.js';
 import { StickyHeader } from '../StickyHeader.js';
 import {
   SHELL_COMMAND_NAME,
@@ -22,6 +21,7 @@ import {
 } from '../../constants.js';
 import { theme } from '../../semantic-colors.js';
 import type { AnsiOutput, Config } from '@google/gemini-cli-core';
+import { SHELL_TOOL_NAME } from '@google/gemini-cli-core';
 import { useUIState } from '../../contexts/UIStateContext.js';
 import { useAlternateBuffer } from '../../hooks/useAlternateBuffer.js';
 
@@ -40,8 +40,8 @@ export interface ToolMessageProps extends IndividualToolCallDisplay {
   terminalWidth: number;
   emphasis?: TextEmphasis;
   renderOutputAsMarkdown?: boolean;
-  activeShellPtyId?: number | null;
-  embeddedShellFocused?: boolean;
+  activeShellPtyId?: number | null; // Kept for compatibility/prop spreading, but unused
+  embeddedShellFocused?: boolean; // Kept for compatibility/prop spreading, but unused
   isFirst: boolean;
   borderColor: string;
   borderDimColor: boolean;
@@ -57,57 +57,12 @@ export const ToolMessage: React.FC<ToolMessageProps> = ({
   terminalWidth,
   emphasis = 'medium',
   renderOutputAsMarkdown = true,
-  activeShellPtyId,
-  embeddedShellFocused,
-  ptyId,
-  config,
   isFirst,
   borderColor,
   borderDimColor,
 }) => {
   const { renderMarkdown } = useUIState();
   const isAlternateBuffer = useAlternateBuffer();
-  const isThisShellFocused =
-    (name === SHELL_COMMAND_NAME || name === 'Shell') &&
-    status === ToolCallStatus.Executing &&
-    ptyId === activeShellPtyId &&
-    embeddedShellFocused;
-
-  const [lastUpdateTime, setLastUpdateTime] = React.useState<Date | null>(null);
-  const [userHasFocused, setUserHasFocused] = React.useState(false);
-  const [showFocusHint, setShowFocusHint] = React.useState(false);
-
-  React.useEffect(() => {
-    if (resultDisplay) {
-      setLastUpdateTime(new Date());
-    }
-  }, [resultDisplay]);
-
-  React.useEffect(() => {
-    if (!lastUpdateTime) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setShowFocusHint(true);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [lastUpdateTime]);
-
-  React.useEffect(() => {
-    if (isThisShellFocused) {
-      setUserHasFocused(true);
-    }
-  }, [isThisShellFocused]);
-
-  const isThisShellFocusable =
-    (name === SHELL_COMMAND_NAME || name === 'Shell') &&
-    status === ToolCallStatus.Executing &&
-    config?.getEnableInteractiveShell();
-
-  const shouldShowFocusHint =
-    isThisShellFocusable && (showFocusHint || userHasFocused);
 
   const availableHeight = availableTerminalHeight
     ? Math.max(
@@ -199,7 +154,7 @@ export const ToolMessage: React.FC<ToolMessageProps> = ({
   ]);
 
   return (
-    <>
+    <Box flexDirection="column" width={terminalWidth}>
       <StickyHeader
         width={terminalWidth}
         isFirst={isFirst}
@@ -213,13 +168,6 @@ export const ToolMessage: React.FC<ToolMessageProps> = ({
           description={description}
           emphasis={emphasis}
         />
-        {shouldShowFocusHint && (
-          <Box marginLeft={1} flexShrink={0}>
-            <Text color={theme.text.accent}>
-              {isThisShellFocused ? '(Focused)' : '(ctrl+f to focus)'}
-            </Text>
-          </Box>
-        )}
         {emphasis === 'high' && <TrailingIndicator />}
       </StickyHeader>
       <Box
@@ -235,16 +183,8 @@ export const ToolMessage: React.FC<ToolMessageProps> = ({
         flexDirection="column"
       >
         {renderedResult}
-        {isThisShellFocused && config && (
-          <Box paddingLeft={STATUS_INDICATOR_WIDTH} marginTop={1}>
-            <ShellInputPrompt
-              activeShellPtyId={activeShellPtyId ?? null}
-              focus={embeddedShellFocused}
-            />
-          </Box>
-        )}
       </Box>
-    </>
+    </Box>
   );
 };
 
@@ -257,7 +197,10 @@ const ToolStatusIndicator: React.FC<ToolStatusIndicatorProps> = ({
   status,
   name,
 }) => {
-  const isShell = name === SHELL_COMMAND_NAME || name === SHELL_NAME;
+  const isShell =
+    name === SHELL_COMMAND_NAME ||
+    name === SHELL_NAME ||
+    name === SHELL_TOOL_NAME;
   const statusColor = isShell ? theme.ui.symbol : theme.status.warning;
 
   return (
