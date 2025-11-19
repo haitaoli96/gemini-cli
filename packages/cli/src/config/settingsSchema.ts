@@ -21,6 +21,7 @@ import {
   DEFAULT_TRUNCATE_TOOL_OUTPUT_LINES,
   DEFAULT_TRUNCATE_TOOL_OUTPUT_THRESHOLD,
   DEFAULT_GEMINI_MODEL,
+  DEFAULT_GEMINI_FLASH_MODEL,
   DEFAULT_MODEL_CONFIGS,
 } from '@google/gemini-cli-core';
 import type { CustomTheme } from '../ui/themes/theme.js';
@@ -1281,15 +1282,46 @@ const SETTINGS_SCHEMA = {
           'Enables extension loading/unloading within the CLI session.',
         showInDialog: false,
       },
-      useModelRouter: {
-        type: 'boolean',
-        label: 'Use Model Router',
+      modelRouter: {
+        type: 'object',
+        label: 'Model Router',
         category: 'Experimental',
         requiresRestart: true,
-        default: true,
-        description:
-          'Enable model routing to route requests to the best model based on complexity.',
-        showInDialog: true,
+        default: {},
+        description: 'Settings for configuring the model router.',
+        showInDialog: false,
+        properties: {
+          enabled: {
+            type: 'boolean',
+            label: 'Enable Model Router',
+            category: 'Experimental',
+            requiresRestart: true,
+            default: true,
+            description:
+              'Enable model routing to route requests to the best model based on complexity.',
+            showInDialog: true,
+          },
+          simpleTaskModel: {
+            type: 'string',
+            label: 'Simple Task Model',
+            category: 'Experimental',
+            requiresRestart: true,
+            default: DEFAULT_GEMINI_FLASH_MODEL,
+            description:
+              'The model to use for simple, well-defined tasks when the model router is enabled.',
+            showInDialog: true,
+          },
+          complexTaskModel: {
+            type: 'string',
+            label: 'Complex Task Model',
+            category: 'Experimental',
+            requiresRestart: true,
+            default: DEFAULT_GEMINI_MODEL,
+            description:
+              'The model to use for complex, multi-step, or ambiguous tasks when the model router is enabled.',
+            showInDialog: true,
+          },
+        },
       },
       codebaseInvestigatorSettings: {
         type: 'object',

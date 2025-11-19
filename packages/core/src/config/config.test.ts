@@ -749,11 +749,64 @@ describe('Server Config (config.ts)', () => {
     });
   });
 
-  describe('Model Router with Auth', () => {
+  describe('Model Router', () => {
+    it('should default useModelRouter to false when modelRouter settings are not provided', () => {
+      const config = new Config(baseParams);
+      expect(config.getUseModelRouter()).toBe(false);
+    });
+
+    it('should set useModelRouter to true when enabled is true', () => {
+      const params: ConfigParameters = {
+        ...baseParams,
+        modelRouter: { enabled: true },
+      };
+      const config = new Config(params);
+      expect(config.getUseModelRouter()).toBe(true);
+    });
+
+    it('should set useModelRouter to false when enabled is false', () => {
+      const params: ConfigParameters = {
+        ...baseParams,
+        modelRouter: { enabled: false },
+      };
+      const config = new Config(params);
+      expect(config.getUseModelRouter()).toBe(false);
+    });
+
+    it('should default simpleTaskModel to DEFAULT_GEMINI_FLASH_MODEL', () => {
+      const config = new Config(baseParams);
+      expect(config.getSimpleTaskModel()).toBe('gemini-2.5-flash');
+    });
+
+    it('should default complexTaskModel to DEFAULT_GEMINI_MODEL', () => {
+      const config = new Config(baseParams);
+      expect(config.getComplexTaskModel()).toBe('gemini-2.5-pro');
+    });
+
+    it('should set simpleTaskModel to provided value', () => {
+      const customModel = 'my-custom-flash';
+      const params: ConfigParameters = {
+        ...baseParams,
+        modelRouter: { simpleTaskModel: customModel },
+      };
+      const config = new Config(params);
+      expect(config.getSimpleTaskModel()).toBe(customModel);
+    });
+
+    it('should set complexTaskModel to provided value', () => {
+      const customModel = 'my-custom-pro';
+      const params: ConfigParameters = {
+        ...baseParams,
+        modelRouter: { complexTaskModel: customModel },
+      };
+      const config = new Config(params);
+      expect(config.getComplexTaskModel()).toBe(customModel);
+    });
+
     it('should disable model router by default for oauth-personal', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: true,
+        modelRouter: { enabled: true },
       });
       await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
       expect(config.getUseModelRouter()).toBe(true);
@@ -762,7 +815,7 @@ describe('Server Config (config.ts)', () => {
     it('should enable model router by default for other auth types', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: true,
+        modelRouter: { enabled: true },
       });
       await config.refreshAuth(AuthType.USE_GEMINI);
       expect(config.getUseModelRouter()).toBe(true);
@@ -771,7 +824,7 @@ describe('Server Config (config.ts)', () => {
     it('should disable model router for specified auth type', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: true,
+        modelRouter: { enabled: true },
         disableModelRouterForAuth: [AuthType.USE_GEMINI],
       });
       await config.refreshAuth(AuthType.USE_GEMINI);
@@ -781,17 +834,17 @@ describe('Server Config (config.ts)', () => {
     it('should enable model router for other auth type', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: true,
+        modelRouter: { enabled: true },
         disableModelRouterForAuth: [],
       });
       await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
       expect(config.getUseModelRouter()).toBe(true);
     });
 
-    it('should keep model router disabled when useModelRouter is false', async () => {
+    it('should keep model router disabled when modelRouter.enabled is false', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: false,
+        modelRouter: { enabled: false },
         disableModelRouterForAuth: [AuthType.USE_GEMINI],
       });
       await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
@@ -801,7 +854,7 @@ describe('Server Config (config.ts)', () => {
     it('should keep the user-chosen model after refreshAuth, even when model router is disabled for the auth type', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: true,
+        modelRouter: { enabled: true },
         disableModelRouterForAuth: [AuthType.USE_GEMINI],
       });
       const chosenModel = 'gemini-1.5-pro-latest';
@@ -816,7 +869,7 @@ describe('Server Config (config.ts)', () => {
     it('should keep the user-chosen model after refreshAuth, when model router is enabled for the auth type', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: true,
+        modelRouter: { enabled: true },
         disableModelRouterForAuth: [AuthType.USE_GEMINI],
       });
       const chosenModel = 'gemini-1.5-pro-latest';
@@ -831,7 +884,7 @@ describe('Server Config (config.ts)', () => {
     it('should NOT switch to auto model if cli provides specific model, even if router is enabled', async () => {
       const config = new Config({
         ...baseParams,
-        useModelRouter: true,
+        modelRouter: { enabled: true },
         model: 'gemini-flash-latest',
       });
 

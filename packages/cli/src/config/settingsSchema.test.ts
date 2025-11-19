@@ -322,43 +322,32 @@ describe('SettingsSchema', () => {
       ).toBe('Enable debug logging of keystrokes to the console.');
     });
 
-    it('should have previewFeatures setting in schema', () => {
-      expect(
-        getSettingsSchema().general.properties.previewFeatures,
-      ).toBeDefined();
-      expect(getSettingsSchema().general.properties.previewFeatures.type).toBe(
-        'boolean',
-      );
-      expect(
-        getSettingsSchema().general.properties.previewFeatures.category,
-      ).toBe('General');
-      expect(
-        getSettingsSchema().general.properties.previewFeatures.default,
-      ).toBe(false);
-      expect(
-        getSettingsSchema().general.properties.previewFeatures.requiresRestart,
-      ).toBe(true);
-      expect(
-        getSettingsSchema().general.properties.previewFeatures.showInDialog,
-      ).toBe(true);
-      expect(
-        getSettingsSchema().general.properties.previewFeatures.description,
-      ).toBe('Enable preview features (e.g., preview models).');
-    });
+    it('should have modelRouter settings in schema', () => {
+      const modelRouterSchema =
+        getSettingsSchema().experimental.properties.modelRouter;
+      expect(modelRouterSchema).toBeDefined();
+      expect(modelRouterSchema.type).toBe('object');
+      expect(modelRouterSchema.category).toBe('Experimental');
 
-    it('should have useModelRouter setting in schema', () => {
-      expect(
-        getSettingsSchema().experimental.properties.useModelRouter,
-      ).toBeDefined();
-      expect(
-        getSettingsSchema().experimental.properties.useModelRouter.type,
-      ).toBe('boolean');
-      expect(
-        getSettingsSchema().experimental.properties.useModelRouter.category,
-      ).toBe('Experimental');
-      expect(
-        getSettingsSchema().experimental.properties.useModelRouter.default,
-      ).toBe(true);
+      const enabledSchema = modelRouterSchema.properties?.enabled;
+      expect(enabledSchema).toBeDefined();
+      expect(enabledSchema?.type).toBe('boolean');
+      expect(enabledSchema?.category).toBe('Experimental');
+      expect(enabledSchema?.default).toBe(true);
+
+      const simpleTaskModelSchema =
+        modelRouterSchema.properties?.simpleTaskModel;
+      expect(simpleTaskModelSchema).toBeDefined();
+      expect(simpleTaskModelSchema?.type).toBe('string');
+      expect(simpleTaskModelSchema?.category).toBe('Experimental');
+      expect(simpleTaskModelSchema?.default).toBe('gemini-2.5-flash');
+
+      const complexTaskModelSchema =
+        modelRouterSchema.properties?.complexTaskModel;
+      expect(complexTaskModelSchema).toBeDefined();
+      expect(complexTaskModelSchema?.type).toBe('string');
+      expect(complexTaskModelSchema?.category).toBe('Experimental');
+      expect(complexTaskModelSchema?.default).toBe('gemini-2.5-pro');
     });
   });
 

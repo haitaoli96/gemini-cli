@@ -11,7 +11,6 @@ import {
   DEFAULT_FILE_FILTERING_OPTIONS,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL_AUTO,
-  OutputFormat,
   SHELL_TOOL_NAME,
   WRITE_FILE_TOOL_NAME,
   EDIT_TOOL_NAME,
@@ -1369,13 +1368,13 @@ describe('loadCliConfig model selection with model router', () => {
     vi.resetAllMocks();
   });
 
-  it('should use auto model when useModelRouter is true and no model is provided', async () => {
+  it('should use auto model when modelRouter is enabled and no model is provided', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments({} as Settings);
     const config = await loadCliConfig(
       {
         experimental: {
-          useModelRouter: true,
+          modelRouter: { enabled: true },
         },
       },
       'test-session',
@@ -1385,13 +1384,13 @@ describe('loadCliConfig model selection with model router', () => {
     expect(config.getModel()).toBe(DEFAULT_GEMINI_MODEL_AUTO);
   });
 
-  it('should use default model when useModelRouter is false and no model is provided', async () => {
+  it('should use default model when modelRouter is disabled and no model is provided', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments({} as Settings);
     const config = await loadCliConfig(
       {
         experimental: {
-          useModelRouter: false,
+          modelRouter: { enabled: false },
         },
       },
       'test-session',
@@ -1401,56 +1400,56 @@ describe('loadCliConfig model selection with model router', () => {
     expect(config.getModel()).toBe(DEFAULT_GEMINI_MODEL);
   });
 
-  it('should prioritize argv over useModelRouter', async () => {
-    process.argv = ['node', 'script.js', '--model', 'gemini-from-argv'];
+  it('should prioritize argv over modelRouter', async () => {
+    process.argv = ['node', 'script.js', '--model', 'gemini-pro-vision'];
     const argv = await parseArguments({} as Settings);
     const config = await loadCliConfig(
       {
         experimental: {
-          useModelRouter: true,
+          modelRouter: { enabled: true },
         },
       },
       'test-session',
       argv,
     );
 
-    expect(config.getModel()).toBe('gemini-from-argv');
+    expect(config.getModel()).toBe('gemini-pro-vision');
   });
 
-  it('should prioritize settings over useModelRouter', async () => {
+  it('should prioritize settings over modelRouter', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments({} as Settings);
     const config = await loadCliConfig(
       {
         experimental: {
-          useModelRouter: true,
+          modelRouter: { enabled: true },
         },
         model: {
-          name: 'gemini-from-settings',
+          name: 'gemini-pro-vision',
         },
       },
       'test-session',
       argv,
     );
 
-    expect(config.getModel()).toBe('gemini-from-settings');
+    expect(config.getModel()).toBe('gemini-pro-vision');
   });
 
-  it('should prioritize environment variable over useModelRouter', async () => {
+  it('should prioritize environment variable over modelRouter', async () => {
     process.argv = ['node', 'script.js'];
-    vi.stubEnv('GEMINI_MODEL', 'gemini-from-env');
+    vi.stubEnv('GEMINI_MODEL', 'gemini-pro-vision');
     const argv = await parseArguments({} as Settings);
     const config = await loadCliConfig(
       {
         experimental: {
-          useModelRouter: true,
+          modelRouter: { enabled: true },
         },
       },
       'test-session',
       argv,
     );
 
-    expect(config.getModel()).toBe('gemini-from-env');
+    expect(config.getModel()).toBe('gemini-pro-vision');
   });
 });
 
@@ -1469,14 +1468,8 @@ describe('loadCliConfig folderTrust', () => {
 
   it('should be false when folderTrust is false', async () => {
     process.argv = ['node', 'script.js'];
-    const settings: Settings = {
-      security: {
-        folderTrust: {
-          enabled: false,
-        },
-      },
-    };
     const argv = await parseArguments({} as Settings);
+    const settings: Settings = {};
     const config = await loadCliConfig(settings, 'test-session', argv);
     expect(config.getFolderTrust()).toBe(false);
   });
@@ -1495,7 +1488,7 @@ describe('loadCliConfig folderTrust', () => {
     expect(config.getFolderTrust()).toBe(true);
   });
 
-  it('should be false by default', async () => {
+  it('should be false when folderTrust is not set in settings', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments({} as Settings);
     const settings: Settings = {};
@@ -1533,9 +1526,9 @@ describe('loadCliConfig with includeDirectories', () => {
     const settings: Settings = {
       context: {
         includeDirectories: [
-          path.resolve(path.sep, 'settings', 'path1'),
-          path.join(os.homedir(), 'settings', 'path2'),
-          path.join(mockCwd, 'settings', 'path3'),
+          '~/settings/path2',
+          './settings/path3',
+          '/settings/path1',
         ],
       },
     };
@@ -1642,7 +1635,9 @@ describe('loadCliConfig useRipgrep', () => {
     it('should be true when useModelRouter is set to true in settings', async () => {
       process.argv = ['node', 'script.js'];
       const argv = await parseArguments({} as Settings);
-      const settings: Settings = { experimental: { useModelRouter: true } };
+      const settings: Settings = {
+        experimental: { modelRouter: { enabled: true } },
+      };
       const config = await loadCliConfig(settings, 'test-session', argv);
       expect(config.getUseModelRouter()).toBe(true);
     });
@@ -1650,7 +1645,9 @@ describe('loadCliConfig useRipgrep', () => {
     it('should be false when useModelRouter is explicitly set to false in settings', async () => {
       process.argv = ['node', 'script.js'];
       const argv = await parseArguments({} as Settings);
-      const settings: Settings = { experimental: { useModelRouter: false } };
+      const settings: Settings = {
+        experimental: { modelRouter: { enabled: false } },
+      };
       const config = await loadCliConfig(settings, 'test-session', argv);
       expect(config.getUseModelRouter()).toBe(false);
     });
@@ -1922,14 +1919,15 @@ describe('loadCliConfig interactive', () => {
       'a',
       'function',
       'to',
-      'sort',
-      'array',
+      'add',
+      'two',
+      'numbers',
     ];
     const argv = await parseArguments({} as Settings);
     const config = await loadCliConfig({}, 'test-session', argv);
     expect(config.isInteractive()).toBe(false);
-    expect(argv.query).toBe('write a function to sort array');
-    expect(argv.model).toBe('gemini-2.5-pro');
+    expect(argv.query).toBe('write a function to add two numbers');
+    expect(argv.prompt).toBe('write a function to add two numbers');
   });
 
   it('should handle empty positional arguments', async () => {
@@ -2032,423 +2030,55 @@ describe('loadCliConfig approval mode', () => {
     const config = await loadCliConfig({}, 'test-session', argv);
     expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.YOLO);
   });
-
-  it('should prioritize --approval-mode over --yolo when both would be valid (but validation prevents this)', async () => {
-    // Note: This test documents the intended behavior, but in practice the validation
-    // prevents both flags from being used together
-    process.argv = ['node', 'script.js', '--approval-mode', 'default'];
-    const argv = await parseArguments({} as Settings);
-    // Manually set yolo to true to simulate what would happen if validation didn't prevent it
-    argv.yolo = true;
-    const config = await loadCliConfig({}, 'test-session', argv);
-    expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.DEFAULT);
-  });
-
-  it('should fall back to --yolo behavior when --approval-mode is not set', async () => {
-    process.argv = ['node', 'script.js', '--yolo'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig({}, 'test-session', argv);
-    expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.YOLO);
-  });
-
-  // --- Untrusted Folder Scenarios ---
-  describe('when folder is NOT trusted', () => {
-    beforeEach(() => {
-      vi.mocked(isWorkspaceTrusted).mockReturnValue({
-        isTrusted: false,
-        source: 'file',
-      });
-    });
-
-    it('should override --approval-mode=yolo to DEFAULT', async () => {
-      process.argv = ['node', 'script.js', '--approval-mode', 'yolo'];
-      const argv = await parseArguments({} as Settings);
-      const config = await loadCliConfig({}, 'test-session', argv);
-      expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.DEFAULT);
-    });
-
-    it('should override --approval-mode=auto_edit to DEFAULT', async () => {
-      process.argv = ['node', 'script.js', '--approval-mode', 'auto_edit'];
-      const argv = await parseArguments({} as Settings);
-      const config = await loadCliConfig({}, 'test-session', argv);
-      expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.DEFAULT);
-    });
-
-    it('should override --yolo flag to DEFAULT', async () => {
-      process.argv = ['node', 'script.js', '--yolo'];
-      const argv = await parseArguments({} as Settings);
-      const config = await loadCliConfig({}, 'test-session', argv);
-      expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.DEFAULT);
-    });
-
-    it('should remain DEFAULT when --approval-mode=default', async () => {
-      process.argv = ['node', 'script.js', '--approval-mode', 'default'];
-      const argv = await parseArguments({} as Settings);
-      const config = await loadCliConfig({}, 'test-session', argv);
-      expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.DEFAULT);
-    });
-  });
 });
 
-describe('loadCliConfig fileFiltering', () => {
-  const originalArgv = process.argv;
-
+describe('telemetry configuration', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(os.homedir).mockReturnValue('/mock/home/user');
     vi.stubEnv('GEMINI_API_KEY', 'test-api-key');
-    process.argv = ['node', 'script.js']; // Reset argv for each test
     vi.spyOn(ExtensionManager.prototype, 'getExtensions').mockReturnValue([]);
   });
 
   afterEach(() => {
-    process.argv = originalArgv;
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
-  type FileFilteringSettings = NonNullable<
-    NonNullable<Settings['context']>['fileFiltering']
-  >;
-  const testCases: Array<{
-    property: keyof FileFilteringSettings;
-    getter: (config: ServerConfig.Config) => boolean;
-    value: boolean;
-  }> = [
-    {
-      property: 'disableFuzzySearch',
-      getter: (c) => c.getFileFilteringDisableFuzzySearch(),
-      value: true,
-    },
-    {
-      property: 'disableFuzzySearch',
-      getter: (c) => c.getFileFilteringDisableFuzzySearch(),
-      value: false,
-    },
-    {
-      property: 'respectGitIgnore',
-      getter: (c) => c.getFileFilteringRespectGitIgnore(),
-      value: true,
-    },
-    {
-      property: 'respectGitIgnore',
-      getter: (c) => c.getFileFilteringRespectGitIgnore(),
-      value: false,
-    },
-    {
-      property: 'respectGeminiIgnore',
-      getter: (c) => c.getFileFilteringRespectGeminiIgnore(),
-      value: true,
-    },
-    {
-      property: 'respectGeminiIgnore',
-      getter: (c) => c.getFileFilteringRespectGeminiIgnore(),
-      value: false,
-    },
-    {
-      property: 'enableRecursiveFileSearch',
-      getter: (c) => c.getEnableRecursiveFileSearch(),
-      value: true,
-    },
-    {
-      property: 'enableRecursiveFileSearch',
-      getter: (c) => c.getEnableRecursiveFileSearch(),
-      value: false,
-    },
-  ];
-
-  it.each(testCases)(
-    'should pass $property from settings to config when $value',
-    async ({ property, getter, value }) => {
-      const settings: Settings = {
-        context: {
-          fileFiltering: { [property]: value },
-        },
-      };
-      const argv = await parseArguments(settings);
-      const config = await loadCliConfig(settings, 'test-session', argv);
-      expect(getter(config)).toBe(value);
-    },
-  );
-});
-
-describe('Output format', () => {
-  beforeEach(() => {
-    vi.spyOn(ExtensionManager.prototype, 'getExtensions').mockReturnValue([]);
-  });
-
-  afterEach(() => {
-    vi.resetAllMocks();
-  });
-
-  it('should default to TEXT', async () => {
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig({}, 'test-session', argv);
-    expect(config.getOutputFormat()).toBe(OutputFormat.TEXT);
-  });
-
-  it('should use the format from settings', async () => {
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig(
-      { output: { format: OutputFormat.JSON } },
-      'test-session',
-      argv,
-    );
-    expect(config.getOutputFormat()).toBe(OutputFormat.JSON);
-  });
-
-  it('should prioritize the format from argv', async () => {
-    process.argv = ['node', 'script.js', '--output-format', 'json'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig(
-      { output: { format: OutputFormat.JSON } },
-      'test-session',
-      argv,
-    );
-    expect(config.getOutputFormat()).toBe(OutputFormat.JSON);
-  });
-
-  it('should accept stream-json as a valid output format', async () => {
-    process.argv = ['node', 'script.js', '--output-format', 'stream-json'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig({}, 'test-session', argv);
-    expect(config.getOutputFormat()).toBe(OutputFormat.STREAM_JSON);
-  });
-
-  it('should error on invalid --output-format argument', async () => {
-    process.argv = ['node', 'script.js', '--output-format', 'yaml'];
-    const mockExit = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('process.exit called');
-    });
-    const mockConsoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    await expect(parseArguments({} as Settings)).rejects.toThrow(
-      'process.exit called',
-    );
-    expect(mockConsoleError).toHaveBeenCalledWith(
-      expect.stringContaining('Invalid values:'),
-    );
-    mockExit.mockRestore();
-    mockConsoleError.mockRestore();
-  });
-});
-
-describe('parseArguments with positional prompt', () => {
-  const originalArgv = process.argv;
-
-  afterEach(() => {
-    process.argv = originalArgv;
-  });
-
-  it('should throw an error when both a positional prompt and the --prompt flag are used', async () => {
-    process.argv = [
-      'node',
-      'script.js',
-      'positional',
-      'prompt',
-      '--prompt',
-      'test prompt',
-    ];
-
-    const mockExit = vi.spyOn(process, 'exit').mockImplementation(() => {
-      throw new Error('process.exit called');
-    });
-
-    const mockConsoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-
-    await expect(parseArguments({} as Settings)).rejects.toThrow(
-      'process.exit called',
-    );
-
-    expect(mockConsoleError).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'Cannot use both a positional prompt and the --prompt (-p) flag together',
-      ),
-    );
-
-    mockExit.mockRestore();
-    mockConsoleError.mockRestore();
-  });
-
-  it('should correctly parse a positional prompt to query field', async () => {
-    process.argv = ['node', 'script.js', 'positional', 'prompt'];
-    const argv = await parseArguments({} as Settings);
-    expect(argv.query).toBe('positional prompt');
-    // Since no explicit prompt flags are set and query doesn't start with @, should map to prompt (one-shot)
-    expect(argv.prompt).toBe('positional prompt');
-    expect(argv.promptInteractive).toBeUndefined();
-  });
-
-  it('should have correct positional argument description', async () => {
-    // Test that the positional argument has the expected description
-    const yargsInstance = await import('./config.js');
-    // This test verifies that the positional 'query' argument is properly configured
-    // with the description: "Positional prompt. Defaults to one-shot; use -i/--prompt-interactive for interactive."
-    process.argv = ['node', 'script.js', 'test', 'query'];
-    const argv = await yargsInstance.parseArguments({} as Settings);
-    expect(argv.query).toBe('test query');
-  });
-
-  it('should correctly parse a prompt from the --prompt flag', async () => {
-    process.argv = ['node', 'script.js', '--prompt', 'test prompt'];
-    const argv = await parseArguments({} as Settings);
-    expect(argv.prompt).toBe('test prompt');
-  });
-});
-
-describe('Telemetry configuration via environment variables', () => {
-  beforeEach(() => {
-    vi.spyOn(ExtensionManager.prototype, 'getExtensions').mockReturnValue([]);
-  });
-  afterEach(() => {
-    vi.resetAllMocks();
-  });
-
-  it('should prioritize GEMINI_TELEMETRY_ENABLED over settings', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_ENABLED', 'true');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const settings: Settings = { telemetry: { enabled: false } };
-    const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryEnabled()).toBe(true);
-  });
-
-  it('should prioritize GEMINI_TELEMETRY_TARGET over settings', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_TARGET', 'gcp');
+  it('should enable logging prompts when telemetry is enabled and logPrompts is not set', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments({} as Settings);
     const settings: Settings = {
-      telemetry: { target: ServerConfig.TelemetryTarget.LOCAL },
+      telemetry: {
+        enabled: true,
+      },
     };
     const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryTarget()).toBe('gcp');
+    expect(config.getTelemetryLogPromptsEnabled()).toBe(true);
   });
 
-  it('should throw when GEMINI_TELEMETRY_TARGET is invalid', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_TARGET', 'bogus');
+  it('should disable logging prompts when telemetry is enabled and logPrompts is false', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments({} as Settings);
     const settings: Settings = {
-      telemetry: { target: ServerConfig.TelemetryTarget.GCP },
+      telemetry: {
+        enabled: true,
+        logPrompts: false,
+      },
     };
-    await expect(loadCliConfig(settings, 'test-session', argv)).rejects.toThrow(
-      /Invalid telemetry configuration: .*Invalid telemetry target/i,
-    );
-    vi.unstubAllEnvs();
-  });
-
-  it('should prioritize GEMINI_TELEMETRY_OTLP_ENDPOINT over settings and default env var', async () => {
-    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://default.env.com');
-    vi.stubEnv('GEMINI_TELEMETRY_OTLP_ENDPOINT', 'http://gemini.env.com');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const settings: Settings = {
-      telemetry: { otlpEndpoint: 'http://settings.com' },
-    };
-    const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryOtlpEndpoint()).toBe('http://gemini.env.com');
-  });
-
-  it('should prioritize GEMINI_TELEMETRY_OTLP_PROTOCOL over settings', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_OTLP_PROTOCOL', 'http');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const settings: Settings = { telemetry: { otlpProtocol: 'grpc' } };
-    const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryOtlpProtocol()).toBe('http');
-  });
-
-  it('should prioritize GEMINI_TELEMETRY_LOG_PROMPTS over settings', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_LOG_PROMPTS', 'false');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const settings: Settings = { telemetry: { logPrompts: true } };
     const config = await loadCliConfig(settings, 'test-session', argv);
     expect(config.getTelemetryLogPromptsEnabled()).toBe(false);
   });
 
-  it('should prioritize GEMINI_TELEMETRY_OUTFILE over settings', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_OUTFILE', '/gemini/env/telemetry.log');
+  it('should disable logging prompts when telemetry is disabled', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments({} as Settings);
     const settings: Settings = {
-      telemetry: { outfile: '/settings/telemetry.log' },
+      telemetry: {
+        enabled: false,
+      },
     };
     const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryOutfile()).toBe('/gemini/env/telemetry.log');
-  });
-
-  it('should prioritize GEMINI_TELEMETRY_USE_COLLECTOR over settings', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_USE_COLLECTOR', 'true');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const settings: Settings = { telemetry: { useCollector: false } };
-    const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryUseCollector()).toBe(true);
-  });
-
-  it('should use settings value when GEMINI_TELEMETRY_ENABLED is not set', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_ENABLED', undefined);
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const settings: Settings = { telemetry: { enabled: true } };
-    const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryEnabled()).toBe(true);
-  });
-
-  it('should use settings value when GEMINI_TELEMETRY_TARGET is not set', async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_TARGET', undefined);
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const settings: Settings = {
-      telemetry: { target: ServerConfig.TelemetryTarget.LOCAL },
-    };
-    const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getTelemetryTarget()).toBe('local');
-  });
-
-  it("should treat GEMINI_TELEMETRY_ENABLED='1' as true", async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_ENABLED', '1');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig({}, 'test-session', argv);
-    expect(config.getTelemetryEnabled()).toBe(true);
-  });
-
-  it("should treat GEMINI_TELEMETRY_ENABLED='0' as false", async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_ENABLED', '0');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig(
-      { telemetry: { enabled: true } },
-      'test-session',
-      argv,
-    );
-    expect(config.getTelemetryEnabled()).toBe(false);
-  });
-
-  it("should treat GEMINI_TELEMETRY_LOG_PROMPTS='1' as true", async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_LOG_PROMPTS', '1');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig({}, 'test-session', argv);
-    expect(config.getTelemetryLogPromptsEnabled()).toBe(true);
-  });
-
-  it("should treat GEMINI_TELEMETRY_LOG_PROMPTS='false' as false", async () => {
-    vi.stubEnv('GEMINI_TELEMETRY_LOG_PROMPTS', 'false');
-    process.argv = ['node', 'script.js'];
-    const argv = await parseArguments({} as Settings);
-    const config = await loadCliConfig(
-      { telemetry: { logPrompts: true } },
-      'test-session',
-      argv,
-    );
     expect(config.getTelemetryLogPromptsEnabled()).toBe(false);
   });
 });

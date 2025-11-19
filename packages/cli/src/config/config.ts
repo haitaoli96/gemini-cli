@@ -407,8 +407,8 @@ export async function loadCliConfig(
   };
 
   const includeDirectories = (settings.context?.includeDirectories || [])
-    .map(resolvePath)
-    .concat((argv.includeDirectories || []).map(resolvePath));
+    .map((p) => resolvePath(p, cwd))
+    .concat((argv.includeDirectories || []).map((p) => resolvePath(p, cwd)));
 
   const extensionManager = new ExtensionManager({
     settings,
@@ -553,8 +553,9 @@ export async function loadCliConfig(
     extraExcludes.length > 0 ? extraExcludes : undefined,
   );
 
-  const useModelRouter = settings.experimental?.useModelRouter ?? true;
-  const defaultModel = useModelRouter
+  const useModelRouterEnabled =
+    settings.experimental?.modelRouter?.enabled ?? true;
+  const defaultModel = useModelRouterEnabled
     ? DEFAULT_GEMINI_MODEL_AUTO
     : DEFAULT_GEMINI_MODEL;
   const resolvedModel: string =
@@ -647,7 +648,7 @@ export async function loadCliConfig(
     output: {
       format: (argv.outputFormat ?? settings.output?.format) as OutputFormat,
     },
-    useModelRouter,
+    modelRouter: { enabled: useModelRouterEnabled },
     enableMessageBusIntegration,
     codebaseInvestigatorSettings:
       settings.experimental?.codebaseInvestigatorSettings,
